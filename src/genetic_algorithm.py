@@ -117,7 +117,6 @@ def propagate(problem : Problem, population : List[Configuration], selection_typ
 
 def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_iterations : int, selection : str, crossover : str) -> Tuple[List[Tuple[int, int]], int]:
     tasks, processors, constraints = input
-    N = len(tasks)
     P = len(processors)
     problem = Problem(tasks, processors, constraints)
     population_size = 500
@@ -133,7 +132,7 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
 
     def get_best(population : List[Configuration]) -> Tuple[Configuration, float]:
         best_individual = None
-        best_fitness = -2.0
+        best_fitness = -float('inf')
         for x in population:
             current_fitness = compute_fitness(x)
             if current_fitness > best_fitness:
@@ -150,7 +149,7 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
 
         # move on to the next generation
         if i < num_iterations:
-            population = Random.fromRandom(create_new_generation(population))
+            population = Random.fromRandom(create_new_generation(population = population))
 
     plt.figure(figsize = (15, 10))
     plt.xlabel('Generation')
@@ -158,6 +157,6 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
     plt.title('Evolution of the fitness over the course of the generations')
 
     plt.plot(x, y, color = 'red')
-    plt.savefig("Genetic algorithm convergence.svg")
+    plt.savefig("../results/Genetic algorithm convergence.svg")
     
     return list(enumerate(best_individual, start = 1)), sum(t[1] for t in tasks) - best_fitness

@@ -2,7 +2,6 @@ import argparse
 from functools import partial
 from typing import List, Tuple, Dict
 
-import numpy as np
 import networkx as nx
 
 from ant_colony_optimisation import aco_wrapper
@@ -26,12 +25,12 @@ def get_input(file_path : str) -> Tuple[List[Tuple[int, int]], List[int], nx.Gra
         return list(zip(time_per_task, cpu_per_task)), processors, constraints
 
 def main():
-    input = get_input("input.txt")
+    input = get_input("../tests/input.txt")
     parser = argparse.ArgumentParser(description = "Optimization Algorithm Selector")
     subparsers = parser.add_subparsers(help = "Algorithm choice")
     parser_aco = subparsers.add_parser("aco", help = "Hyperparameter settings for running ACO")
     parser_aco.add_argument("--num_ants", type = int, default = 10)
-    parser_aco.add_argument("--num_iterations", type = int, default = 1000)
+    parser_aco.add_argument("--num_iterations", type = int, default = 10000)
     parser_aco.add_argument("--evaporation_rate", type = float, default = 0.5)
     parser_aco.set_defaults(func = aco_wrapper)
     parser_ga = subparsers.add_parser("ga", help = "Hyperparameter settings for running GA")
