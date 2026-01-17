@@ -65,7 +65,7 @@ def quality_function(processors_to_tasks : List[List[int]], tasks : List[Tuple[i
         processor_times[p] = total_time_for_processor
     
     total_time = max(processor_times)
-    return sum(t[1] for t in tasks) - total_time
+    return sum(t[0] for t in tasks) - total_time
 
 def postprocess(pheromone_table : nx.Graph, tasks : List[Tuple[int, int]], processors : List[int], constraints : nx.Graph) -> Tuple[List[Tuple[int, int]], int] | None:
     task_allocation = [(t, p) for (t, p) in pheromone_table.edges() if p == best_processor_for_task(pheromone_table, t)]
@@ -74,7 +74,7 @@ def postprocess(pheromone_table : nx.Graph, tasks : List[Tuple[int, int]], proce
         return None
     
     quality = quality_function(processors_to_tasks, tasks, processors)
-    return task_allocation, sum(t[1] for t in tasks) - quality
+    return [(t + 1, p) for (t, p) in task_allocation], sum(t[0] for t in tasks) - quality
 
 def aco_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_ants : int, num_iterations : int, evap_rate : float) -> Tuple[List[Tuple[int, int]], int] | None:
     tasks, processors, constraints = input
