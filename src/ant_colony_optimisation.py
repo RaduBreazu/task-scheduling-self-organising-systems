@@ -84,8 +84,20 @@ def aco_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_a
     pheromone_table.add_nodes_from(range(N))
     pheromone_table.add_nodes_from(range(P))
     pheromone_table.add_weighted_edges_from([(t, p, 0.0) for t, p in product(range(N), range(P))]) # 0.0 is the initial pheromone level
+
+    # Initialize a copy of the pheromone table (the ants directly update this copy)
+    pheromone_table_copy = nx.DiGraph()
+    pheromone_table_copy.add_nodes_from(range(N))
+    pheromone_table_copy.add_nodes_from(range(P))
     
-    for _ in trange(num_iterations):
+    for i in trange(num_iterations):
+        # (Re)set the weights in the copy pheromone table
+        if i == 0:
+            pheromone_table_copy.add_weighted_edges_from([(t, p, 0.0) for t, p in product(range(N), range(P))])
+        else:
+            for (t, p) in product(range(N), range(P)):
+                pheromone_table_copy[t][p]["weight"] = 0.0
+        
         for _ in range(num_ants):
             # Generate a task allocation
             task_allocation = [[] for _ in range(P)]
@@ -102,9 +114,16 @@ def aco_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_a
                     tasks_for_processor = task_allocation[j]
                     for i in range(N):
                         if i in tasks_for_processor:
-                            pheromone_table[i][j]["weight"] = (1 - evap_rate) * pheromone_table[i][j]["weight"] + quality
-                        else:
-                            pheromone_table[i][j]["weight"] = (1 - evap_rate) * pheromone_table[i][j]["weight"]
+                            pheromone_table_copy[i][j]["weight"] += quality
+
+        # Update the pheromone table after all ants have explored the environment in the current iteration
+        for j in range(P):
+            tasks_for_processor = task_allocation[j]
+            for i in range(N):
+                if i in tasks_for_processor:
+                    pheromone_table[i][j]["weight"] = (1 - evap_rate) * pheromone_table[i][j]["weight"] + pheromone_table_copy[i][j]["weight"]
+                else:
+                    pheromone_table[i][j]["weight"] = (1 - evap_rate) * pheromone_table[i][j]["weight"]
 
     
     return postprocess(pheromone_table, tasks, processors, constraints)

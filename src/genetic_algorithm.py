@@ -112,8 +112,6 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
     compute_fitness = lambda x: fitness_function(convert_to_allocation(x), problem)
     
     population = generate_population(population_size, problem)
-    x = np.arange(0, num_iterations + step_size, step_size)
-    y = []
 
     def get_best(population : List[Configuration]) -> Tuple[Configuration, float]:
         best_individual = None
@@ -127,21 +125,11 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
         return best_individual, best_fitness
     
     for i in tqdm(range(1, num_iterations + 1)):
-        # determine the best fitness of an individual (for logging purposes)
+        # determine the best fitness of an individual
         best_individual, best_fitness = get_best(population)
-        if i == 1 or i % step_size == 0:
-            y.append(best_fitness)
 
         # move on to the next generation
         if i < num_iterations:
-            population = create_new_generation(population = population)#
-
-    plt.figure(figsize = (15, 10))
-    plt.xlabel('Generation')
-    plt.ylabel('Fitness')
-    plt.title('Evolution of the fitness over the course of the generations')
-
-    plt.plot(x, y, color = 'red')
-    plt.savefig("../results/ga_convergence/Genetic algorithm convergence.svg")
+            population = create_new_generation(population = population)
     
     return list(enumerate(best_individual, start = 1)), sum(t[0] for t in tasks) - best_fitness
