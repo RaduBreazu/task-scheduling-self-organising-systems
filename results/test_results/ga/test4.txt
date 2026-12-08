@@ -1,1 +1,0 @@
-The average time to run all the tasks is 22801.0.

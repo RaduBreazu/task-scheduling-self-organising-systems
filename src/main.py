@@ -1,81 +1,56 @@
 import os
+import sys
+import subprocess
 import argparse
-from functools import partial
-from typing import List, Tuple
 
-import networkx as nx
+from itertools import product
+from typing import Tuple
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from ant_colony_optimisation import aco_wrapper
-from genetic_algorithm import ga_wrapper
+def run_single_test(i: int, dataset: str, algo: str) -> Tuple[int, str, int]:
+    cmd = [
+        sys.executable,
+        "wrapper.py",
+        "--input_path",
+        f"../tests/{dataset}/test{i}.txt",
+        algo
+    ]
+    res = subprocess.run(cmd)
+    return i, dataset, res.returncode
 
-def get_input(file_path : str) -> Tuple[List[Tuple[int, int]], List[int], nx.Graph]:
-    with open(file_path, "r") as f:
-        time_per_task = [int(x) for x in f.readline().split(" ")] # the time required to complete each task
-        cpu_per_task = [int(x) for x in f.readline().split(" ")]  # the CPU required to complete each task
-        processors = [int(x) for x in f.readline().split(" ")]    # the CPU capacity of each processor
 
-        assert len(time_per_task) == len(cpu_per_task), "The number of tasks in time_per_task and cpu_per_task must be the same."
-
-        constraints = nx.Graph()
-        constraints.add_nodes_from(range(len(time_per_task)))
-        lines = f.readlines()
-        constrained_tasks = list(map(lambda line: [int(x) for x in line.split()], lines))
-        for line in constrained_tasks:
-            constraints.add_edge(line[0], line[1])
-
-        return list(zip(time_per_task, cpu_per_task)), processors, constraints
-
-def main():
-    parser = argparse.ArgumentParser(description = "Optimization Algorithm Selector")
-    parser.add_argument("--input_path", type = str, default = "../tests/test0.txt", help = "Input file with test data")
-    subparsers = parser.add_subparsers(help = "Algorithm choice")
-    parser_aco = subparsers.add_parser("aco", help = "Hyperparameter settings for running ACO")
-    parser_aco.add_argument("--num_ants", type = int, default = 20)
-    parser_aco.add_argument("--num_iterations", type = int, default = 1000)
-    parser_aco.add_argument("--evaporation_rate", type = float, default = 0.05)
-    parser_aco.set_defaults(func = aco_wrapper)
-    parser_ga = subparsers.add_parser("ga", help = "Hyperparameter settings for running GA")
-    parser_ga.add_argument("--num_iterations", type = int, default = 1000)
-    parser_ga.add_argument("--selection", type = str, choices = ["eltist", "tournament"], default = "elitist")
-    parser_ga.add_argument("--crossover", type = str, choices = ["single-point", "multi-point"], default = "single-point")
-    parser_ga.set_defaults(func = ga_wrapper)
-
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--algo", type = str, choices = ["aco", "ga"], required = True)
     args = parser.parse_args()
-    input = get_input(args.input_path)
-    num_runs = 10
-    match args.func.__name__:
-        case "aco_wrapper":
-            ant_colony_optimisation = partial(args.func, num_ants = args.num_ants, num_iterations = args.num_iterations, evap_rate = args.evaporation_rate)
-            total_times = []
-            for _ in range(num_runs):
-                result = ant_colony_optimisation(input)
-                if result is not None:
-                    _, total_time = result
-                    total_times.append(total_time)
 
-            average_total_time = None if len(total_times) == 0 else sum(total_times) / len(total_times)
-            log_subdir = "aco"
-        case "ga_wrapper":
-            genetic_algorithm = partial(args.func, num_iterations = args.num_iterations, selection = args.selection, crossover = args.crossover)
-            total_times = []
-            for _ in range(num_runs):
-                result = genetic_algorithm(input)
-                if result is not None:
-                    _, total_time = result
-                    total_times.append(total_time)
-
-            average_total_time = None if len(total_times) == 0 else sum(total_times) / len(total_times)
-            log_subdir = "ga"
+    match args.algo:
+        case "aco":
+            algo = "aco"
+            num_tests = 20
+        case "ga":
+            algo = "ga"
+            num_tests = 26
         case _:
-            print("Invalid algorithm")
+            print("Invalid algorithm. Available options: aco, ga")
             return
 
-    output_path = os.path.join(os.pardir, "results/test_results", log_subdir, args.input_path.split("/")[2])
-    with open(output_path, "w") as f:
-        if average_total_time is not None:
-            f.write(f"The average time to run all the tasks is {average_total_time}.")
-        else:
-            f.write("The algorithm did not manage to find a valid task allocation.")
+    datasets = ["alibaba_dataset", "dimacs_dataset"]
+    max_workers = min(os.cpu_count() or 1, num_tests)
+
+    with ProcessPoolExecutor(max_workers = max_workers) as executor:
+        futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for dataset, i in product(datasets, range(1, num_tests + 1))}
+
+        for future in as_completed(futures):
+            dataset_idx, dataset_name = futures[future]
+            try:
+                i, dataset, returncode = future.result()
+                if returncode == 0:
+                    print(f"[{dataset}] test{i}.txt finished successfully.")
+                else:
+                    print(f"[{dataset}] test{i}.txt failed with exit code {returncode}.")
+            except Exception as exc:
+                print(f"[{dataset_name}] test{dataset_idx}.txt raised an exception: {exc}")
 
 if __name__ == "__main__":
     main()

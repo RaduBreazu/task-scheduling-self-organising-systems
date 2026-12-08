@@ -1,16 +1,15 @@
 from __future__ import annotations
-from typing import List, Tuple, Dict, Optional, Generic, TypeVar
-from functools import partial, reduce
+from typing import List, Tuple
+from functools import partial
 from dataclasses import dataclass
+from pathlib import Path
 
 from random import choice
 from heapq import nlargest
-from tqdm import tqdm
+from tqdm import trange
 
 import numpy as np
 import networkx as nx
-
-import matplotlib.pyplot as plt
 
 from ant_colony_optimisation import check_valid_allocation, quality_function
 
@@ -26,7 +25,7 @@ def fitness_function(processors_to_tasks : List[List[int]], problem : Problem) -
     if not check_valid_allocation(processors_to_tasks, problem.constraints):
         return -1.0
     else:
-        return quality_function(processors_to_tasks, problem.tasks, problem.processors)
+        return float(quality_function(processors_to_tasks, problem.tasks, problem.processors))
     
 def list_of_lists(tasks_to_processors : Configuration, P : int) -> List[List[int]]:
     N = len(tasks_to_processors)
@@ -100,12 +99,12 @@ def propagate(problem : Problem, population : List[Configuration], selection_typ
 
     return new_population + offspring
 
-def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_iterations : int, selection : str, crossover : str) -> Tuple[List[Tuple[int, int]], int]:
+def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_iterations : int, selection : str, crossover : str,
+               output_path : Path) -> Tuple[List[Tuple[int, int]], int]:
     tasks, processors, constraints = input
     P = len(processors)
     problem = Problem(tasks, processors, constraints)
     population_size = 500
-    step_size = 100
     
     convert_to_allocation = partial(list_of_lists, P = P)
     create_new_generation = partial(propagate, problem = problem, selection_type = selection, crossover_type = crossover)
@@ -124,12 +123,13 @@ def ga_wrapper(input : Tuple[List[Tuple[int, int]], List[int], nx.Graph], num_it
 
         return best_individual, best_fitness
     
-    for i in tqdm(range(1, num_iterations + 1)):
-        # determine the best fitness of an individual
-        best_individual, best_fitness = get_best(population)
+    with open(output_path, "w") as f:
+        for i in trange(1, num_iterations + 1, file = f, mininterval = 5, miniters = 50):
+            # determine the best fitness of an individual
+            best_individual, best_fitness = get_best(population)
 
-        # move on to the next generation
-        if i < num_iterations:
-            population = create_new_generation(population = population)
+            # move on to the next generation
+            if i < num_iterations:
+                population = create_new_generation(population = population)
     
     return list(enumerate(best_individual, start = 1)), sum(t[0] for t in tasks) - best_fitness
