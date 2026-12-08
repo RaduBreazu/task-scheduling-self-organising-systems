@@ -3,7 +3,7 @@ import sys
 import subprocess
 import argparse
 
-from itertools import product
+from itertools import chain, product
 from typing import Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
@@ -27,19 +27,19 @@ def main() -> None:
     match args.algo:
         case "aco":
             algo = "aco"
-            num_tests = 20
         case "ga":
             algo = "ga"
-            num_tests = 26
         case _:
             print("Invalid algorithm. Available options: aco, ga")
             return
 
-    datasets = ["alibaba_dataset", "dimacs_dataset"]
-    max_workers = min(os.cpu_count() or 1, num_tests)
+    dataset_characteristics = [("alibaba_dataset", 20), ("dimacs_dataset", 26)]
+    max_workers = min(os.cpu_count() or 1, min(x[1] for x in dataset_characteristics))
+    iter = (product(dataset, range(1, num_tests + 1)) for (dataset, num_tests) in dataset_characteristics)
+    gen = chain.from_iterable(iter)
 
     with ProcessPoolExecutor(max_workers = max_workers) as executor:
-        futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for dataset, i in product(datasets, range(1, num_tests + 1))}
+        futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for dataset, i in gen}
 
         for future in as_completed(futures):
             dataset_idx, dataset_name = futures[future]
