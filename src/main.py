@@ -35,8 +35,8 @@ def main() -> None:
 
     dataset_characteristics = [("alibaba_dataset", 20), ("dimacs_dataset", 26)]
     max_workers = min(os.cpu_count() or 1, min(x[1] for x in dataset_characteristics))
-    iter = (product(dataset, range(1, num_tests + 1)) for (dataset, num_tests) in dataset_characteristics)
-    gen = chain.from_iterable(iter)
+    iter = (product([dataset], range(1, num_tests + 1)) for (dataset, num_tests) in dataset_characteristics)
+    gen = chain(iter)
 
     with ProcessPoolExecutor(max_workers = max_workers) as executor:
         futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for dataset, i in gen}
