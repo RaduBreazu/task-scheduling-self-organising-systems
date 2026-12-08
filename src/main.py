@@ -39,7 +39,7 @@ def main() -> None:
     gen = chain(iter)
 
     with ProcessPoolExecutor(max_workers = max_workers) as executor:
-        futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for dataset, i in gen}
+        futures = {executor.submit(run_single_test, i, dataset, algo): (i, dataset) for elem in gen for dataset, i in elem}
 
         for future in as_completed(futures):
             dataset_idx, dataset_name = futures[future]
