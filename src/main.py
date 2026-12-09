@@ -34,7 +34,7 @@ def main() -> None:
             return
 
     dataset_characteristics = [("alibaba_dataset", 20), ("dimacs_dataset", 26)]
-    max_workers = min(os.cpu_count() or 1, min(x[1] for x in dataset_characteristics))
+    max_workers = min(os.cpu_count() or 1, sum(x[1] for x in dataset_characteristics))
     iter = (product([dataset], range(1, num_tests + 1)) for (dataset, num_tests) in dataset_characteristics)
     gen = chain(iter)
 
