@@ -48,11 +48,12 @@ def main():
 
     args = parser.parse_args()
     input = get_input(args.input_path)
+    dataset = args.input_path.split("/")[-2]
     num_runs = 10
     match args.func.__name__:
         case "aco_wrapper":
             log_subdir = "aco"
-            output_path = os.path.join(os.pardir, "results", log_subdir, os.path.basename(args.input_path))
+            output_path = os.path.join(os.pardir, "results", log_subdir, dataset, os.path.basename(args.input_path))
             os.makedirs(os.path.dirname(output_path), exist_ok = True)
             
             ant_colony_optimisation = partial(args.func, num_ants = args.num_ants, num_iterations = args.num_iterations, evap_rate = args.evaporation_rate,
@@ -72,7 +73,7 @@ def main():
             average_running_time = None if len(running_times) == 0 else sum(running_times) / len(running_times)
         case "ga_wrapper":
             log_subdir = "ga"
-            output_path = os.path.join(os.pardir, "results", log_subdir, os.path.basename(args.input_path))
+            output_path = os.path.join(os.pardir, "results", log_subdir, dataset, os.path.basename(args.input_path))
             os.makedirs(os.path.dirname(output_path), exist_ok = True)
             
             genetic_algorithm = partial(args.func, num_iterations = args.num_iterations, selection = args.selection, crossover = args.crossover, output_path = output_path)
