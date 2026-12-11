@@ -1,0 +1,3 @@
+The average time to run all the tasks is 45626.0.
+
+The average running time of the algorithm is 1 hours, 43 minutes and 58.589 seconds.
